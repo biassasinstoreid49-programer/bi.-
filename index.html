@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Ilusi Keamanan - Digital Mirage</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* mencegah highlight teks, memperkuat kesan antarmuka */
+        }
+
+        body {
+            /* Latar hitam pekat sebagai dasar untuk efek matrix */
+            background-color: #000000;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* CANVAS MATRIX RAIN - efek kode acak berjalan & kelap-kelip */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 0;
+            pointer-events: none; /* biar tombol dan interaksi tetap bisa */
+            opacity: 0.85;
+        }
+
+        /* Container utama dengan efek kaca & neon, diletakkan di atas canvas */
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 700px;
+            width: 100%;
+            background: rgba(6, 12, 24, 0.7);
+            backdrop-filter: blur(14px);
+            border-radius: 48px;
+            padding: 30px 28px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 200, 0.6);
+            box-shadow: 0 0 35px rgba(0, 255, 200, 0.25), inset 0 0 15px rgba(0,255,200,0.05);
+            transition: all 0.3s ease;
+        }
+
+        /* Efek glow pada container saat hover (opsional) */
+        .container:hover {
+            box-shadow: 0 0 45px rgba(0, 255, 200, 0.45);
+            border-color: #00ffcc;
+        }
+
+        .profile-pic {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #00ffcc;
+            box-shadow: 0 0 20px #00ffcc, 0 0 5px #00ffcc inset;
+            margin-bottom: 20px;
+            transition: transform 0.25s ease;
+        }
+        .profile-pic:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 28px #00ffcc;
+        }
+
+        .message-box p {
+            margin: 18px 0;
+            font-size: 1.15rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.55s forwards;
+            text-shadow: 0 0 8px rgba(0,255,200,0.6);
+        }
+        .message-box p:nth-child(1) { animation-delay: 0.2s; }
+        .message-box p:nth-child(2) { animation-delay: 0.6s; }
+        .message-box p:nth-child(3) { animation-delay: 1.0s; }
+        .message-box p:nth-child(4) { animation-delay: 1.4s; }
+        .message-box p:nth-child(5) { animation-delay: 1.8s; }
+        .message-box p:nth-child(6) { animation-delay: 2.2s; }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .line1::before {
+            content: ">";
+            color: #ff3366;
+            animation: blinkSoft 1s step-end infinite;
+            margin-right: 8px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff3366;
+        }
+
+        @keyframes blinkSoft {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        button {
+            background: rgba(0, 20, 30, 0.7);
+            border: 1.5px solid #00ffcc;
+            color: #00ffcc;
+            padding: 10px 24px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 25px;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s;
+            box-shadow: 0 0 6px rgba(0,255,200,0.3);
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background: #00ffcc22;
+            box-shadow: 0 0 16px #00ffcc;
+            text-shadow: 0 0 5px #00ffcc;
+            transform: scale(1.02);
+        }
+
+        /* Audio control tambahan (tapi tetap halus) */
+        #audioControl {
+            margin-top: 8px;
+        }
+
+        /* efek statis tambahan pada teks agar lebih 'hacker' */
+        .message-box p:last-child {
+            border-top: 1px dashed rgba(0,255,200,0.3);
+            padding-top: 12px;
+            margin-top: 8px;
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        /* Responsive */
+        @media (max-width: 550px) {
+            .container {
+                padding: 20px 18px;
+            }
+            .message-box p {
+                font-size: 0.95rem;
+                margin: 12px 0;
+            }
+            .profile-pic {
+                width: 90px;
+                height: 90px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CANVAS untuk efek MATRIX RAIN: kode acak, berjalan, kelap-kelip -->
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="container">
+        <!-- GAMBAR dari Catbox -->
+        <img src="https://files.catbox.moe/e3cxtd.jpg" class="profile-pic" alt="Foto Profil">
+
+        <div class="message-box">
+            <p class="line1">Keamanan kalian cuma ilusi</p>
+            <p>Kami masuk dan tanpa suara, keluar tanpa jejak</p>
+            <p>Bukan karena kami hebat...</p>
+            <p>Tapi Karena Kalian terlalu percaya diri</p>
+            <p>Bahwa Website Kalian Aman</p>
+            <p>Jika menggunakan Base64 sebagai Pelindung</p>
+        </div>
+
+        <!-- AUDIO dari Catbox (direct link) -->
+        <audio id="bgAudio" loop preload="auto">
+            <source src="https://files.catbox.moe/h8lcpp.mp3" type="audio/mpeg">
+        </audio>
+
+        <div id="audioControl" style="display: none;">
+            <button id="playPauseBtn">🔊 Putar Musik</button>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // 1. MATRIX RAIN (Kode acak berjalan & kelap-kelip)
+        // ========================
+        (function() {
+            const canvas = document.getElementById('matrixCanvas');
+            let ctx = canvas.getContext('2d');
+
+            // Ukuran canvas
+            let width, height;
+            // Pengaturan karakter matrix
+            const fontSize = 22;          // ukuran font (px) -> lebih dramatis
+            let columns;                  // jumlah kolom
+            let drops = [];               // posisi Y setiap kolom
+            // Kumpulan karakter acak (seperti kode, simbol, alfanumerik)
+            const chars = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()_+[]{};:<>?,./\\|`~'\"¥×÷≠≤≥√π∑∫∆∇µ∞∅∈∉⊂⊃∪∩∧∨¬⊕⊗";
+            // alternatif subset lebih padat 'hacker' :
+            // tapi kita gunakan chars yang luas supaya terlihat acak
+
+            // Kecepatan jatuh (bervariasi per kolom) 
+            // dan efek kelap-kelip dinamis
+            
+            // fungsi untuk resize canvas dan mengatur ulang tetesan
+            function initMatrix() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+                
+                // hitung kolom berdasarkan lebar dan ukuran font
+                columns = Math.floor(width / fontSize) + 2;
+                
+                // Inisialisasi drops: setiap kolom memiliki posisi Y acak (agar tidak serempak)
+                drops = [];
+                for (let i = 0; i < columns; i++) {
+                    // mulai dari atas dengan jeda acak (negatif agar muncul bertahap)
+                    drops[i] = Math.floor(Math.random() * -height / fontSize);
+                }
+            }
+            
+            // Ambil karakter random dari kumpulan
+            function getRandomChar() {
+                return chars[Math.floor(Math.random() * chars.length)];
+            }
+            
+            // Gambar matrix rain dengan efek kelap kelip (random brightness & flicker)
+            function drawMatrix() {
+                if (!ctx) return;
+                // set semi-transparan untuk menciptakan efek trail (jejak)
+                ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+                ctx.fillRect(0, 0, width, height);
+                
+                // warna dasar matrix: hijau neon / cyan
+                // kita variasikan dengan efek berkedip random per karakter
+                ctx.font = `${fontSize}px "Courier New", monospace`;
+                ctx.textAlign = "center";
+                
+                for (let i = 0; i < drops.length; i++) {
+                    // 1. Pilih karakter random
+                    const character = getRandomChar();
+                    
+                    // 2. Hitung posisi X dan Y
+                    const x = i * fontSize + fontSize/2;
+                    const y = drops[i] * fontSize;
+                    
+                    // 3. EFEK KELAP-KELIP (flicker / blink) setiap karakter punya chance untuk berubah intensitas
+                    // Beberapa frame, warnanya lebih terang (hampir putih) atau warna neon lebih menyala
+                    // Gunakan random dinamis tiap frame untuk efek "glitchy"
+                    let brightness = 0.7 + Math.random() * 0.5;   // antara 0.7 - 1.2
+                    let r, g, b;
+                    
+                    // tambahkan variasi warna: dominan cyan/hijau kadang ada nuansa biru / merah (hacker style)
+                    const colorRand = Math.random();
+                    if (colorRand < 0.15) {
+                        // efek 'kedip' merah keunguan (seperti error glitch)
+                        r = 255 * (0.5 + Math.random()*0.5);
+                        g = 100 + Math.random() * 80;
+                        b = 150 + Math.random() * 105;
+                    } else if (colorRand < 0.3) {
+                        // efek kebiruan terang
+                        r = 30 + Math.random() * 70;
+                        g = 180 + Math.random() * 75;
+                        b = 240 + Math.random() * 15;
+                    } else {
+                        // palet utama cyan / hijau matrix
+                        r = 30 + Math.random() * 50;
+                        g = 200 + Math.random() * 55;
+                        b = 180 + Math.random() * 75;
+                    }
+                    
+                    // "kelap kelip" : setiap karakter memiliki random opacity dan juga flicker (alpha)
+                    let alpha = 0.7 + Math.random() * 0.5;
+                    // efek kedip ekstrim: beberapa karakter akan sangat terang atau redup tiba-tiba
+                    if (Math.random() < 0.08) {
+                        alpha = 1.0;
+                        // membuat efek 'flashing' putih sebentar
+                        ctx.fillStyle = `rgba(255, 255, 200, ${alpha})`;
+                    } else {
+                        ctx.fillStyle = `rgba(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)}, ${alpha})`;
+                    }
+                    
+                    // tambahan efek shadow glow agar lebih hidup
+                    ctx.shadowBlur = 0;
+                    if (Math.random() < 0.2) {
+                        ctx.shadowBlur = 6;
+                        ctx.shadowColor = `rgba(0, 255, 200, 0.7)`;
+                    } else {
+                        ctx.shadowBlur = 2;
+                        ctx.shadowColor = `rgba(0, 180, 140, 0.5)`;
+                    }
+                    
+                    // GAMBAR karakter
+                    ctx.fillText(character, x, y);
+                    
+                    // reset shadow
+                    ctx.shadowBlur = 0;
+                    
+                    // 4. gerakkan tetesan (berjalan) ke bawah, dengan kecepatan bervariasi tiap kolom
+                    //    Kecepatan random antara 0.8 sampai 2.2 => memberi kesan tidak seragam
+                    let speed = 0.8 + (i % 5) * 0.25 + Math.random() * 0.6;
+                    drops[i] += speed;
+                    
+                    // 5. reset tetesan jika sudah mencapai batas bawah atau secara acak (untuk efek tak terduga)
+                    //    kadang di-reset lebih awal untuk memberikan ilusi "kode baru muncul"
+                    if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    } 
+                    // kondisi normal : jika melebihi tinggi, reset ke atas
+                    else if (drops[i] * fontSize > height) {
+                        drops[i] = 0;
+                    }
+                    
+                    // Tambahkan efek "kelap-kelip" khusus pada kolom tertentu: terkadang posisi melompat
+                    // membuat efek flicker pada pergerakan (tidak terlalu mengganggu)
+                    if (Math.random() < 0.01) {
+                        drops[i] -= 0.7;  // sedikit loncat ke atas efek 'glitch'
+                    }
+                }
+                
+                // efek overlay kedipan global setiap beberapa detik (screen flash ringan)
+                // agar nuansa "kelap kelip" lebih terasa
+                if (Math.random() < 0.02) {
+                    ctx.fillStyle = "rgba(0, 255, 180, 0.05)";
+                    ctx.fillRect(0, 0, width, height);
+                }
+                
+                requestAnimationFrame(drawMatrix);
+            }
+            
+            // handle resize window -> reinit matrix
+            window.addEventListener('resize', () => {
+                initMatrix();
+                // saat resize, lanjutkan animasi tanpa reset frame
+            });
+            
+            // Mulai matrix
+            initMatrix();
+            drawMatrix();
+        })();
+        
+        // ========================
+        // 2. AUDIO MANAGEMENT (auto-play & manual)
+        // ========================
+        const audio = document.getElementById('bgAudio');
+        const controlDiv = document.getElementById('audioControl');
+        const btn = document.getElementById('playPauseBtn');
+        
+        // Coba putar otomatis (banyak browser blokir, kita tetap siapkan manual)
+        if (audio) {
+            audio.volume = 0.55;   // volume nyaman
+            
+            let playPromise = audio.play();
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    if (btn) btn.textContent = "⏸ Jeda Musik";
+                    // sembunyikan kontrol jika autoplay berhasil (bisa tetap muncul tapi user friendly)
+                    // tapi lebih baik tetap tampilkan jika ingin mengontrol? kita biarkan muncul tapi dengan status jeda/putar
+                    controlDiv.style.display = "block";
+                    if(btn) btn.textContent = "⏸ Jeda Musik";
+                }).catch(() => {
+                    // Autoplay diblokir, tampilkan tombol manual dengan jelas
+                    controlDiv.style.display = "block";
+                    if(btn) btn.textContent = "🔊 Putar Musik";
+                });
+            } else {
+                // fallback
+                controlDiv.style.display = "block";
+            }
+        }
+        
+        // Tombol manual play/pause dengan ikon dinamis & efek hover
+        if(btn) {
+            btn.addEventListener('click', () => {
+                if(audio.paused) {
+                    audio.play().catch(e => console.log("Audio play error:", e));
+                    btn.textContent = "⏸ Jeda Musik";
+                    // sedikit efek getar tombol biar mantap
+                    btn.style.transform = "scale(0.98)";
+                    setTimeout(() => { if(btn) btn.style.transform = ""; }, 120);
+                } else {
+                    audio.pause();
+                    btn.textContent = "🔊 Putar Musik";
+                    btn.style.transform = "scale(0.98)";
+                    setTimeout(() => { if(btn) btn.style.transform = ""; }, 120);
+                }
+            });
+        }
+        
+        // Opsional: agar musik loop terus tanpa jeda
+        if (audio) {
+            audio.addEventListener('ended', function() {
+                this.currentTime = 0;
+                this.play().catch(e => console.warn("loop issue"));
+            });
+        }
+        
+        // efek tambahan: sedikit "kerusakan" visual yang dinamis pada container? tidak diperlukan, matrix sudah cukup.
+        // pesan di console untuk kesan misterius (optional)
+        console.log("%c[!] Sistem Terdeteksi... Ilusi Keamanan Terbangun.", "color: #0f0; font-family: monospace; font-size: 14px;");
+        console.log("%cMatrix Rain Active — Kode Acak Berjalan & Berkedip", "color: cyan; font-size: 12px");
+    </script>
+</body>
+</html>
